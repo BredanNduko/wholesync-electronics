@@ -1,0 +1,98 @@
+version: '3.9'
+
+services:
+  # ── PostgreSQL Database ──────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: wholesync_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: wholesync_db
+      POSTGRES_USER: wholesync
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wholesync_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    networks:
+      - wholesync_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wholesync -d wholesync_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ── Backend API ──────────────────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: wholesync_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://wholesync:${POSTGRES_PASSWORD:-wholesync_pass}@postgres:5432/wholesync_db
+      JWT_SECRET: ${JWT_SECRET:-change-this-in-production-32chars-min}
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - wholesync_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    labels:
+      - "com.wholesync.service=api"
+
+  # ── Database Migration + Seed (runs once) ─────────────────────────────────
+  migrate:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: wholesync_migrate
+    command: sh -c "npx prisma migrate deploy && node dist/db/seed.js"
+    environment:
+      DATABASE_URL: postgresql://wholesync:${POSTGRES_PASSWORD:-wholesync_pass}@postgres:5432/wholesync_db
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - wholesync_net
+    restart: "no"
+
+  # ── Frontend (nginx) ────────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: wholesync_web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - wholesync_net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  wholesync_net:
+    driver: bridge
+    name: wholesync_network
+
+volumes:
+  postgres_data:
+    name: wholesync_postgres_data

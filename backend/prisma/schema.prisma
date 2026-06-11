@@ -1,0 +1,184 @@
+// This is your Prisma schema file
+// Learn more at: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL")
+}
+
+enum Category {
+  LAPTOP
+  DESKTOP
+  WORKSTATION
+  TELEVISION
+  PHONE
+  TABLET
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  MPESA
+  BANK_TRANSFER
+  BITCOIN
+  PENDING
+}
+
+enum PaymentStatus {
+  UNPAID
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum UserRole {
+  ADMIN
+  BUYER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  phone        String?
+  company      String?
+  role         UserRole @default(BUYER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  orders Order[]
+  carts  Cart[]
+
+  @@map("users")
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String
+  brand         String
+  model         String
+  category      Category
+  description   String
+  specs         Json     // flexible specs per category
+  imageUrl      String?
+  images        String[] // multiple images
+
+  priceUnit     Decimal  @db.Decimal(12, 2) // single unit price
+  priceBulk     Decimal  @db.Decimal(12, 2) // bulk price
+  bulkMinQty    Int      @default(10)        // minimum qty for bulk price
+  
+  stockQty      Int      @default(0)
+  reservedQty   Int      @default(0) // reserved in active carts
+  sku           String   @unique
+  
+  isActive      Boolean  @default(true)
+  isFeatured    Boolean  @default(false)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+
+  @@map("products")
+}
+
+model Cart {
+  id        String     @id @default(uuid())
+  sessionId String?    @unique // for guest carts
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id])
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String  @id @default(uuid())
+  cartId    String
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+
+  @@unique([cartId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id              String        @id @default(uuid())
+  orderNumber     String        @unique
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id])
+  
+  // Buyer info (in case guest order)
+  buyerName       String
+  buyerEmail      String
+  buyerPhone      String
+  buyerCompany    String?
+  
+  items           OrderItem[]
+  
+  subtotal        Decimal       @db.Decimal(12, 2)
+  discountAmount  Decimal       @db.Decimal(12, 2) @default(0)
+  total           Decimal       @db.Decimal(12, 2)
+  
+  status          OrderStatus   @default(PENDING)
+  paymentMethod   PaymentMethod @default(PENDING)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  
+  // Payment placeholders
+  mpesaRef        String?       // M-Pesa transaction ID
+  bankRef         String?       // Bank transfer reference
+  bitcoinTxHash   String?       // Bitcoin transaction hash
+  bitcoinAddress  String?       // Bitcoin payment address
+  
+  notes           String?
+  adminNotes      String?
+  
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid())
+  orderId     String
+  order       Order   @relation(fields: [orderId], references: [id])
+  productId   String
+  product     Product @relation(fields: [productId], references: [id])
+  quantity    Int
+  unitPrice   Decimal @db.Decimal(12, 2)
+  totalPrice  Decimal @db.Decimal(12, 2)
+
+  @@map("order_items")
+}
+
+model StockAudit {
+  id          String   @id @default(uuid())
+  productId   String
+  previousQty Int
+  newQty      Int
+  reason      String
+  adminId     String?
+  createdAt   DateTime @default(now())
+
+  @@map("stock_audits")
+}

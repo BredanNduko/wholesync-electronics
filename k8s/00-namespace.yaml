@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wholesync
+  labels:
+    app: wholesync
+    environment: production

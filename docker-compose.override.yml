@@ -1,0 +1,37 @@
+version: '3.9'
+
+# docker-compose.override.yml — auto-loaded in development
+# Run: docker-compose up
+
+services:
+  postgres:
+    ports:
+      - "5432:5432"  # expose DB port for local access (Prisma Studio, etc.)
+
+  backend:
+    build:
+      target: builder     # use builder stage for faster rebuilds
+    command: npx tsx watch src/index.ts
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://wholesync:wholesync_pass@postgres:5432/wholesync_db
+      JWT_SECRET: dev-secret-not-for-production
+      PORT: 4000
+      FRONTEND_URL: http://localhost:3000
+    volumes:
+      - ./backend/src:/app/src   # hot reload
+    ports:
+      - "4000:4000"              # expose API directly
+
+  frontend:
+    # In dev, run Vite dev server instead of nginx
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    command: npm run dev -- --host 0.0.0.0
+    environment:
+      VITE_API_URL: http://localhost:4000
+    volumes:
+      - ./frontend/src:/app/src
+    ports:
+      - "3000:3000"
