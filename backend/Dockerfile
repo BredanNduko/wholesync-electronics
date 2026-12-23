@@ -1,6 +1,9 @@
 # ── Build stage ──────────────────────────────────────────────────────────────
 FROM node:20-alpine AS builder
 
+# Prisma needs OpenSSL, which Alpine images do not include
+RUN apk add --no-cache openssl
+
 WORKDIR /app
 
 COPY package*.json ./
@@ -10,11 +13,14 @@ RUN npm ci
 
 COPY . .
 
-RUN npm run build
+# Generate the Prisma client first: the TypeScript build uses its types
 RUN npx prisma generate
+RUN npm run build
 
 # ── Production stage ──────────────────────────────────────────────────────────
 FROM node:20-alpine AS runner
+
+RUN apk add --no-cache openssl
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
