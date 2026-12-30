@@ -1,5 +1,3 @@
-version: '3.9'
-
 # docker-compose.override.yml — auto-loaded in development
 # Run: docker-compose up
 
@@ -14,24 +12,21 @@ services:
     command: npx tsx watch src/index.ts
     environment:
       NODE_ENV: development
-      DATABASE_URL: postgresql://wholesync:wholesync_pass@postgres:5432/wholesync_db
-      JWT_SECRET: dev-secret-not-for-production
-      PORT: 4000
       FRONTEND_URL: http://localhost:3000
     volumes:
-      - ./backend/src:/app/src   # hot reload
+      - ./backend/src:/app/backend/src   # hot reload
     ports:
       - "4000:4000"              # expose API directly
 
   frontend:
     # In dev, run Vite dev server instead of nginx
     build:
-      context: ./frontend
-      dockerfile: Dockerfile.dev
+      context: .
+      dockerfile: frontend/Dockerfile.dev
     command: npm run dev -- --host 0.0.0.0
     environment:
-      VITE_API_URL: http://localhost:4000
+      API_URL: http://backend:4000
     volumes:
-      - ./frontend/src:/app/src
+      - ./frontend/src:/app/frontend/src
     ports:
       - "3000:3000"

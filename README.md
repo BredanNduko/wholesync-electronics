@@ -1,6 +1,6 @@
 # ⚡ WholesSync — Wholesale Electronics Platform
 
-Kenya's premier wholesale B2B electronics trade platform. Dual-UI system for admins and bulk buyers, built with React + TypeScript + Node.js + PostgreSQL, deployed via Docker & Kubernetes.
+A wholesale electronics shop for Kenya. Buyers order in bulk and the unit price drops at a set quantity, and admins manage products, stock and orders. Built with React + TypeScript + Node.js + PostgreSQL, deployed via Docker & Kubernetes.
 
 ---
 
@@ -44,86 +44,54 @@ wholesync/
 │   └── init.sql
 ├── docker-compose.yml          # Production stack
 ├── docker-compose.override.yml # Dev overrides (auto-loaded)
-└── .github/workflows/deploy.yml # CI/CD pipeline
+└── .github/workflows/ci.yml    # Tests and builds on every push
 ```
 
 ---
 
-## 🚀 Quick Start (Local Development)
+## 🚀 Quick Start
 
-### Prerequisites
-- Node.js 18+ (tested on v22)
-- Docker with Compose plugin (`docker compose` — note: no hyphen on modern Docker)
-- Git
-
-### Option A — Docker Compose (easiest)
+### See the demo, with no server or database
 ```bash
-cp .env.example .env
-docker compose up --build
+npm install
+npm run dev:demo
 ```
-Starts PostgreSQL, runs migrations + seed, spins up API and frontend automatically.
+The demo keeps its data in your browser. `npm run build:demo` writes it to `frontend/dist-demo`, which any static host can serve.
 
+### With Docker
+```bash
+cp .env.example .env     # then fill in POSTGRES_PASSWORD and JWT_SECRET
+docker compose up --build
+docker compose logs migrate   # shows the generated admin password
+```
 | Service   | URL                          |
 |-----------|------------------------------|
 | Frontend  | http://localhost:3000        |
 | Backend   | http://localhost:4000        |
 | Health    | http://localhost:4000/health |
 
-### Option B — Run without Docker
+### Without Docker
+You need Node.js 20.19 or newer and a PostgreSQL database.
 
 ```bash
-# 1. Start only PostgreSQL via Docker
-docker run -d --name wholesync_db -p 5432:5432 \
-  -e POSTGRES_DB=wholesync_db \
-  -e POSTGRES_USER=wholesync \
-  -e POSTGRES_PASSWORD=wholesync_pass \
-  postgres:16-alpine
-
-# 2. Backend
+npm install
+cp backend/.env.example backend/.env   # then set DATABASE_URL and JWT_SECRET
 cd backend
-cp .env.example .env
-npm install
-npx prisma migrate dev --name init
-npm run db:seed
-npm run dev            # starts on :4000
-
-# 3. Frontend (new terminal)
-cd frontend
-npm install
-npm run dev            # starts on :3000
+npx prisma migrate deploy
+npm run db:seed          # prints the admin password once if you did not set one
+cd ..
+npm run dev              # API on :4000, site on :3000
 ```
 
-### Login credentials (seeded)
-| Role  | Email                      | Password   |
-|-------|----------------------------|------------|
-| Admin | admin@wholesync.co.ke      | admin123   |
-| Buyer | Register at /register       | your choice|
+### Signing in
+- **Admin:** the address in `ADMIN_EMAIL` with the password from `ADMIN_PASSWORD`, or the one the seed printed. No password is stored in the code.
+- **Buyer:** create an account at `/register`.
 
----
-
-## 🛠 Development Without Docker
-
+### Tests
 ```bash
-# 1. Start PostgreSQL (or use a local instance)
-docker run -d -p 5432:5432 \
-  -e POSTGRES_DB=wholesync_db \
-  -e POSTGRES_USER=wholesync \
-  -e POSTGRES_PASSWORD=wholesync_pass \
-  postgres:16-alpine
-
-# 2. Backend
-cd backend
-cp .env.example .env
-npm install
-npx prisma migrate dev
-npx ts-node src/db/seed.ts
-npm run dev
-
-# 3. Frontend (new terminal)
-cd frontend
-npm install
-npm run dev
+DATABASE_URL=postgresql://…/wholesync_test npm test
 ```
+They cover who can do what, bulk pricing, and stock when two people order the last units at the same time.
 
 ---
 
@@ -189,8 +157,8 @@ GET    /api/admin/users          All buyers [ADMIN]
 
 ```bash
 # 1. Build and push images
-docker build -t your-registry/wholesync-backend:latest ./backend
-docker build -t your-registry/wholesync-frontend:latest ./frontend
+docker build -t your-registry/wholesync-backend:latest -f backend/Dockerfile .
+docker build -t your-registry/wholesync-frontend:latest -f frontend/Dockerfile .
 docker push your-registry/wholesync-backend:latest
 docker push your-registry/wholesync-frontend:latest
 
@@ -200,7 +168,8 @@ docker push your-registry/wholesync-frontend:latest
 # 3. Update domain in k8s/05-frontend-ingress.yaml
 #    Replace "wholesync.co.ke" with your domain
 
-# 4. Update secrets in k8s/01-config-secrets.yaml
+# 4. Create the secrets with the commands in k8s/01-config-secrets.yaml
+#    (after step 5 has made the namespace)
 
 # 5. Apply all manifests in order
 kubectl apply -f k8s/00-namespace.yaml
@@ -222,17 +191,14 @@ kubectl apply -f k8s/05-frontend-ingress.yaml
 kubectl get all -n wholesync
 ```
 
-### CI/CD via GitHub Actions
-Set these GitHub repository secrets:
-- `KUBECONFIG` — base64-encoded kubeconfig: `cat ~/.kube/config | base64`
-
-Push to `main` → tests → builds images → deploys automatically.
+### Checks on every push
+`.github/workflows/ci.yml` installs the project, runs the API tests against PostgreSQL and builds both apps.
 
 ---
 
 ## 💳 Payment Integration (Placeholders)
 
-Three payment methods are structured and ready to wire up:
+Orders can be placed, but no payment is taken yet. Buyers choose a method and an admin records the payment by hand. To connect each one:
 
 ### M-Pesa (Safaricom Daraja API)
 - Register at https://developer.safaricom.co.ke

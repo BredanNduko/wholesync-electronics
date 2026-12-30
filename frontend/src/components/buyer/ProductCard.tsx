@@ -13,11 +13,12 @@ interface Props {
 }
 
 export function ProductCard({ product }: Props) {
-  const [qty, setQty] = useState(product.bulkMinQty);
+  const available = getAvailableStock(product);
+  const [chosenQty, setQty] = useState(product.bulkMinQty);
+  const qty = Math.max(1, Math.min(chosenQty, available));
   const { addItem, openCart } = useCartStore();
   const [adding, setAdding] = useState(false);
 
-  const available = getAvailableStock(product);
   const stock = stockStatus(available);
   const isBulkQty = qty >= product.bulkMinQty;
   const activePrice = isBulkQty ? product.priceBulk : product.priceUnit;
@@ -43,7 +44,7 @@ export function ProductCard({ product }: Props) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4, scale: 1.02 }}
-      className="card-hover flex flex-col h-full"
+      className="card-hover flex flex-col h-full p-4"
     >
       {/* Image / Category header */}
       <div className="bg-gradient-to-br from-dark-100 to-white rounded-xl mb-4 flex items-center justify-center h-36 relative overflow-hidden border border-dark-200">
@@ -84,10 +85,10 @@ export function ProductCard({ product }: Props) {
             <span className="font-mono text-dark-700 font-semibold">{formatKES(product.priceUnit)}</span>
           </div>
           <div className="flex justify-between items-center text-xs">
-            <span className="text-accent-green flex items-center gap-1 font-semibold">
+            <span className="text-green-700 flex items-center gap-1 font-semibold">
               <Tag className="w-3 h-3" /> Bulk (≥{product.bulkMinQty} units)
             </span>
-            <span className="font-mono text-accent-green font-bold">{formatKES(product.priceBulk)}</span>
+            <span className="font-mono text-green-700 font-bold">{formatKES(product.priceBulk)}</span>
           </div>
           <div className="flex justify-between items-center text-xs border-t border-dark-200 pt-1.5">
             <span className="flex items-center gap-1">
@@ -105,6 +106,7 @@ export function ProductCard({ product }: Props) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button
+              aria-label="One less"
               onClick={() => setQty(Math.max(1, qty - 1))}
               className="w-9 h-9 bg-white hover:bg-dark-100 rounded-lg flex items-center justify-center text-dark-600 hover:text-dark-800 transition-all duration-200 border-2 border-dark-200 hover:border-primary-300 shadow-sm"
             >
@@ -112,6 +114,7 @@ export function ProductCard({ product }: Props) {
             </button>
             <span className="font-mono text-sm text-dark-800 w-8 text-center font-bold">{qty}</span>
             <button
+              aria-label="One more"
               onClick={() => setQty(Math.min(available, qty + 1))}
               disabled={qty >= available}
               className="w-9 h-9 bg-white hover:bg-dark-100 disabled:opacity-40 rounded-lg flex items-center justify-center text-dark-600 hover:text-dark-800 transition-all duration-200 border-2 border-dark-200 disabled:border-dark-100 shadow-sm"
@@ -122,13 +125,13 @@ export function ProductCard({ product }: Props) {
           <div className="text-right">
             <div className="price-tag text-sm">{formatKES(lineTotal)}</div>
             {saving > 0 && (
-              <div className="text-accent-green text-xs font-semibold">Save {formatKES(saving)}</div>
+              <div className="text-green-700 text-xs font-semibold">Save {formatKES(saving)}</div>
             )}
           </div>
         </div>
 
         {isBulkQty && (
-          <div className="flex items-center gap-1.5 text-xs text-accent-green font-semibold bg-green-50 py-1.5 px-2 rounded-lg border border-green-200">
+          <div className="flex items-center gap-1.5 text-xs text-green-700 font-semibold bg-green-50 py-1.5 px-2 rounded-lg border border-green-200">
             <Tag className="w-3 h-3" />
             <span>Bulk price applied — {formatKES(product.priceUnit - product.priceBulk)}/unit off</span>
           </div>

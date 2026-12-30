@@ -133,7 +133,7 @@ function ProductModal({ product, onClose }: { product?: Product; onClose: () => 
               </div>
               <div>
                 <label className="label flex items-center gap-1">
-                  <Tag className="w-3 h-3 text-accent-green" /> Bulk Price (KES) *
+                  <Tag className="w-3 h-3 text-green-700" /> Bulk Price (KES) *
                 </label>
                 <input type="number" value={form.priceBulk} onChange={set('priceBulk')} className="input font-mono" required min={0} placeholder="172000" />
               </div>
@@ -177,10 +177,10 @@ function ProductModal({ product, onClose }: { product?: Product; onClose: () => 
               </div>
             </div>
 
-          <div className="flex gap-3 pt-2 border-t border-navy-700">
+          <div className="flex gap-3 pt-2 border-t border-dark-200">
             <button type="button" onClick={onClose} className="btn-secondary flex-1">Cancel</button>
             <button type="submit" disabled={mutation.isPending} className="btn-primary flex-1 flex items-center justify-center gap-2">
-              {mutation.isPending ? <div className="w-4 h-4 border-2 border-navy-900/30 border-t-navy-900 rounded-full animate-spin" /> : <><Save className="w-4 h-4" />{isEdit ? 'Save Changes' : 'Create Product'}</>}
+              {mutation.isPending ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><Save className="w-4 h-4" />{isEdit ? 'Save Changes' : 'Create Product'}</>}
             </button>
           </div>
         </form>
@@ -219,7 +219,7 @@ export function AdminProducts() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="section-title">Products & Stock</h1>
-          <p className="text-slate-500 text-sm mt-1">{data?.pagination.total ?? 0} products</p>
+          <p className="text-dark-500 text-sm mt-1">{data?.pagination.total ?? 0} products</p>
         </div>
         <button onClick={() => setModalProduct(undefined)} className="btn-primary flex items-center gap-2">
           <Plus className="w-4 h-4" /> Add Product
@@ -235,7 +235,7 @@ export function AdminProducts() {
             placeholder="Search products..." className="input pl-10"
           />
         </div>
-        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value as any)} className="input w-full sm:w-48 bg-navy-800">
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value as any)} className="input w-full sm:w-48">
           <option value="">All Categories</option>
           {CATEGORY_OPTIONS.map((c) => <option key={c} value={c}>{CATEGORY_ICONS[c]} {CATEGORY_LABELS[c]}</option>)}
         </select>
@@ -246,7 +246,7 @@ export function AdminProducts() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-navy-700 bg-navy-800/50">
+              <tr className="border-b border-dark-200 bg-dark-50">
                 <th className="text-left px-4 py-3 label">Product</th>
                 <th className="text-left px-4 py-3 label hidden md:table-cell">SKU</th>
                 <th className="text-right px-4 py-3 label">Unit Price</th>
@@ -256,33 +256,33 @@ export function AdminProducts() {
                 <th className="text-right px-4 py-3 label">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-700">
+            <tbody className="divide-y divide-dark-200">
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i}>
-                    {[1,2,3,4,5,6,7].map(j => <td key={j} className="px-4 py-3"><div className="h-4 bg-navy-700 rounded animate-pulse" /></td>)}
+                    {[1,2,3,4,5,6,7].map(j => <td key={j} className="px-4 py-3"><div className="h-4 bg-dark-100 rounded animate-pulse" /></td>)}
                   </tr>
                 ))
               ) : products.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-12 text-slate-600">No products found</td></tr>
+                <tr><td colSpan={7} className="text-center py-12 text-dark-500">No products found</td></tr>
               ) : (
                 products.map((product) => {
                   const st = stockStatus(product.stockQty);
                   return (
-                    <tr key={product.id} className="hover:bg-navy-700/30 transition-colors">
+                    <tr key={product.id} className="hover:bg-dark-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <span className="text-lg">{CATEGORY_ICONS[product.category]}</span>
                           <div>
-                            <p className="text-slate-200 font-medium">{product.name}</p>
-                            <p className="text-slate-600 text-xs">{product.brand}</p>
+                            <p className="text-dark-800 font-medium">{product.name}</p>
+                            <p className="text-dark-500 text-xs">{product.brand}</p>
                           </div>
-                          {product.isFeatured && <span className="badge-cyan text-xs hidden lg:inline-flex">Featured</span>}
+                          {product.isFeatured && <span className="badge-blue text-xs hidden lg:inline-flex">Featured</span>}
                         </div>
                       </td>
-                      <td className="px-4 py-3 font-mono text-slate-400 text-xs hidden md:table-cell">{product.sku}</td>
+                      <td className="px-4 py-3 font-mono text-dark-500 text-xs hidden md:table-cell">{product.sku}</td>
                       <td className="px-4 py-3 text-right price-tag text-sm">{formatKES(product.priceUnit)}</td>
-                      <td className="px-4 py-3 text-right text-green-400 font-mono text-sm hidden sm:table-cell">{formatKES(product.priceBulk)}</td>
+                      <td className="px-4 py-3 text-right text-green-700 font-mono text-sm hidden sm:table-cell">{formatKES(product.priceBulk)}</td>
                       <td className="px-4 py-3 text-center">
                         <span className={clsx('font-mono font-bold', st.color)}>{product.stockQty}</span>
                       </td>
@@ -295,7 +295,7 @@ export function AdminProducts() {
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => setModalProduct(product)}
-                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-cyan-400 hover:bg-cyan-500/10 rounded-lg transition-colors"
+                            className="w-8 h-8 flex items-center justify-center text-dark-500 hover:text-primary-600 hover:bg-primary-50 rounded-lg transition-colors"
                           >
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
@@ -303,7 +303,7 @@ export function AdminProducts() {
                             onClick={() => {
                               if (confirm(`Deactivate "${product.name}"?`)) deleteMutation.mutate(product.id);
                             }}
-                            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                            className="w-8 h-8 flex items-center justify-center text-dark-500 hover:text-red-600 hover:bg-red-500/10 rounded-lg transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>

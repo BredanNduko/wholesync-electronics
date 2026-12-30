@@ -1,113 +1,147 @@
-import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
+import { Router, Response, NextFunction } from 'express';
+import { OrderStatus, PaymentMethod, PaymentStatus } from '@prisma/client';
 import { prisma } from '../db/client';
 import { authenticate, requireAdmin, AuthRequest } from '../middleware/auth';
-import { v4 as uuidv4 } from 'uuid';
+import { HttpError } from '../lib/http';
+import { returnStock, takeStock } from '../lib/stock';
 
 export const ordersRouter = Router();
+ordersRouter.use(authenticate);
+
+const withItems = { items: { include: { product: true } } };
+const text = (v: unknown, max = 200) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const oneOf = <T extends string>(values: Record<string, T>, v: unknown): v is T =>
+  typeof v === 'string' && Object.values(values).includes(v as T);
 
 function generateOrderNumber(): string {
-  const date = new Date();
-  const ymd = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, '0')}${String(date.getDate()).padStart(2, '0')}`;
-  const rand = Math.floor(Math.random() * 9000) + 1000;
-  return `WS-${ymd}-${rand}`;
+  const ymd = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  return `WS-${ymd}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
 }
 
 // POST /api/orders - checkout
-ordersRouter.post('/', authenticate, async (req: AuthRequest, res: Response) => {
+ordersRouter.post('/', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { paymentMethod, notes, buyerName, buyerEmail, buyerPhone, buyerCompany } = req.body;
+    const userId = req.user!.id;
+    const buyerPhone = text(req.body.buyerPhone, 30);
+    if (!buyerPhone) return res.status(400).json({ error: 'Add a phone number so we can reach you about the order' });
+    const paymentMethod = oneOf(PaymentMethod, req.body.paymentMethod) ? req.body.paymentMethod : PaymentMethod.PENDING;
 
-    const cart = await prisma.cart.findFirst({
-      where: { userId: req.user!.id },
-      include: { items: { include: { product: true } } },
+    // Everything below succeeds together or not at all.
+    const order = await prisma.$transaction(async (tx) => {
+      const cart = await tx.cart.findFirst({
+        where: { userId },
+        include: { items: { include: { product: true } } },
+      });
+      if (!cart || cart.items.length === 0) throw new HttpError(400, 'Cart is empty');
+
+      // Empty the cart first. If checkout was pressed twice, the second one finds nothing to buy.
+      const { count } = await tx.cartItem.deleteMany({ where: { id: { in: cart.items.map((i) => i.id) } } });
+      if (count !== cart.items.length) throw new HttpError(409, 'This order is already being placed.');
+
+      const orderNumber = generateOrderNumber();
+      await takeStock(tx, cart.items, `Order ${orderNumber}`);
+
+      let subtotal = 0;
+      const items = cart.items.map(({ product, productId, quantity }) => {
+        const unitPrice = Number(quantity >= product.bulkMinQty ? product.priceBulk : product.priceUnit);
+        const totalPrice = unitPrice * quantity;
+        subtotal += totalPrice;
+        return { productId, quantity, unitPrice, totalPrice };
+      });
+
+      return tx.order.create({
+        data: {
+          orderNumber,
+          userId,
+          buyerName: text(req.body.buyerName) || req.user!.email,
+          buyerEmail: text(req.body.buyerEmail) || req.user!.email,
+          buyerPhone,
+          buyerCompany: text(req.body.buyerCompany) || null,
+          subtotal,
+          total: subtotal,
+          paymentMethod,
+          notes: text(req.body.notes, 2000) || null,
+          items: { create: items },
+        },
+        include: withItems,
+      });
     });
-
-    if (!cart || cart.items.length === 0) {
-      return res.status(400).json({ error: 'Cart is empty' });
-    }
-
-    // Calculate totals
-    let subtotal = 0;
-    const orderItems = cart.items.map((item: any) => {
-      const isBulk = item.quantity >= item.product.bulkMinQty;
-      const unitPrice = isBulk ? Number(item.product.priceBulk) : Number(item.product.priceUnit);
-      const totalPrice = unitPrice * item.quantity;
-      subtotal += totalPrice;
-      return {
-        productId: item.productId,
-        quantity: item.quantity,
-        unitPrice,
-        totalPrice,
-      };
-    });
-
-    const order = await prisma.order.create({
-      data: {
-        orderNumber: generateOrderNumber(),
-        userId: req.user!.id,
-        buyerName: buyerName || req.user!.email,
-        buyerEmail: buyerEmail || req.user!.email,
-        buyerPhone: buyerPhone || '',
-        buyerCompany,
-        subtotal,
-        total: subtotal,
-        paymentMethod: paymentMethod || 'PENDING',
-        notes,
-        items: { create: orderItems },
-      },
-      include: { items: { include: { product: true } } },
-    });
-
-    // Clear cart
-    await prisma.cartItem.deleteMany({ where: { cartId: cart.id } });
 
     res.status(201).json(order);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to create order' });
+    next(err);
   }
 });
 
 // GET /api/orders - buyer's own orders
-ordersRouter.get('/', authenticate, async (req: AuthRequest, res: Response) => {
+ordersRouter.get('/', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
     const orders = await prisma.order.findMany({
       where: { userId: req.user!.id },
-      include: { items: { include: { product: true } } },
+      include: withItems,
       orderBy: { createdAt: 'desc' },
     });
-    res.json(orders);
+    res.json(orders.map(({ adminNotes: _private, ...order }) => order));
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch orders' });
+    next(err);
   }
 });
 
 // GET /api/orders/:id
-ordersRouter.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+ordersRouter.get('/:id', async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
+    const isAdmin = req.user!.role === 'ADMIN';
     const order = await prisma.order.findFirst({
-      where: {
-        id: req.params.id,
-        ...(req.user?.role !== 'ADMIN' && { userId: req.user!.id }),
-      },
-      include: { items: { include: { product: true } } },
+      where: { id: req.params.id, ...(!isAdmin && { userId: req.user!.id }) },
+      include: withItems,
     });
     if (!order) return res.status(404).json({ error: 'Order not found' });
-    res.json(order);
+    if (isAdmin) return res.json(order);
+    const { adminNotes: _private, ...visible } = order;
+    res.json(visible);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch order' });
+    next(err);
   }
 });
 
 // PATCH /api/orders/:id/status - admin only
-ordersRouter.patch('/:id/status', authenticate, requireAdmin, async (req: AuthRequest, res: Response) => {
+ordersRouter.patch('/:id/status', requireAdmin, async (req: AuthRequest, res: Response, next: NextFunction) => {
   try {
-    const { status, paymentStatus, adminNotes, mpesaRef, bankRef, bitcoinTxHash } = req.body;
-    const order = await prisma.order.update({
-      where: { id: req.params.id },
-      data: { status, paymentStatus, adminNotes, mpesaRef, bankRef, bitcoinTxHash },
+    const { status, paymentStatus } = req.body;
+    if (status !== undefined && !oneOf(OrderStatus, status)) return res.status(400).json({ error: 'Unknown order status' });
+    if (paymentStatus !== undefined && !oneOf(PaymentStatus, paymentStatus)) {
+      return res.status(400).json({ error: 'Unknown payment status' });
+    }
+    const note = (key: string, max?: number) => (req.body[key] === undefined ? undefined : text(req.body[key], max) || null);
+
+    const order = await prisma.$transaction(async (tx) => {
+      // Lock the order so two admins cannot return the same stock twice.
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${req.params.id} FOR UPDATE`;
+      const current = await tx.order.findUnique({ where: { id: req.params.id }, include: { items: true } });
+      if (!current) throw new HttpError(404, 'Order not found');
+
+      if (status && status !== current.status) {
+        const adminId = req.user!.id;
+        if (status === 'CANCELLED') await returnStock(tx, current.items, `Order ${current.orderNumber} cancelled`, adminId);
+        if (current.status === 'CANCELLED') await takeStock(tx, current.items, `Order ${current.orderNumber} reopened`, adminId);
+      }
+
+      return tx.order.update({
+        where: { id: current.id },
+        data: {
+          status,
+          paymentStatus,
+          adminNotes: note('adminNotes', 2000),
+          mpesaRef: note('mpesaRef'),
+          bankRef: note('bankRef'),
+          bitcoinTxHash: note('bitcoinTxHash'),
+        },
+        include: withItems,
+      });
     });
     res.json(order);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to update order' });
+    next(err);
   }
 });

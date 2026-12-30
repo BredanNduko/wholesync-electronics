@@ -50,15 +50,15 @@ export function AdminDashboard() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h1 className="section-title">Dashboard</h1>
-        <span className="text-slate-600 text-xs font-mono">Auto-refreshes every 30s</span>
+        <span className="text-dark-500 text-xs font-mono">Auto-refreshes every 30s</span>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard icon={Package} label="Active Products" value={stats?.totalProducts ?? 0} color="text-primary-600" iconBg="bg-primary-100 border-2 border-primary-200" />
-        <StatCard icon={ShoppingCart} label="Total Orders" value={stats?.totalOrders ?? 0} sub={`${stats?.pendingOrders ?? 0} pending`} color="text-accent-orange" iconBg="bg-orange-100 border-2 border-orange-200" />
+        <StatCard icon={ShoppingCart} label="Total Orders" value={stats?.totalOrders ?? 0} sub={`${stats?.pendingOrders ?? 0} pending`} color="text-orange-700" iconBg="bg-orange-100 border-2 border-orange-200" />
         <StatCard icon={Users} label="Registered Buyers" value={stats?.totalUsers ?? 0} color="text-primary-600" iconBg="bg-primary-100 border-2 border-primary-200" />
-        <StatCard icon={TrendingUp} label="Revenue This Month" value={formatKES(stats?.monthlyRevenue ?? 0)} sub="Paid orders only" color="text-accent-green" iconBg="bg-green-100 border-2 border-green-200" />
+        <StatCard icon={TrendingUp} label="Revenue This Month" value={formatKES(stats?.monthlyRevenue ?? 0)} sub="Paid orders only" color="text-green-700" iconBg="bg-green-100 border-2 border-green-200" />
       </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
@@ -72,16 +72,16 @@ export function AdminDashboard() {
           </div>
           <div className="space-y-3">
             {recentOrders.length === 0 ? (
-              <div className="card py-10 text-center text-slate-600">No orders yet</div>
+              <div className="card py-10 text-center text-dark-500">No orders yet</div>
             ) : recentOrders.slice(0, 6).map((order) => (
               <div key={order.id} className="card p-3 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 bg-navy-700 rounded-lg flex items-center justify-center flex-shrink-0">
+                  <div className="w-8 h-8 bg-dark-100 rounded-lg flex items-center justify-center flex-shrink-0">
                     <Clock className="w-4 h-4 text-primary-500" />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-mono text-cyan-400 text-xs font-semibold">{order.orderNumber}</p>
-                    <p className="text-slate-500 text-xs truncate">{order.buyerName} {order.buyerCompany ? `· ${order.buyerCompany}` : ''}</p>
+                    <p className="font-mono text-primary-700 text-xs font-semibold">{order.orderNumber}</p>
+                    <p className="text-dark-500 text-xs truncate">{order.buyerName} {order.buyerCompany ? `· ${order.buyerCompany}` : ''}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
@@ -96,20 +96,20 @@ export function AdminDashboard() {
         {/* Low Stock Alerts */}
         <div>
           <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-4 h-4 text-amber-400" />
-            <h2 className="font-display font-semibold text-slate-200">Low Stock Alerts</h2>
+            <AlertTriangle className="w-4 h-4 text-amber-700" />
+            <h2 className="font-display font-semibold text-dark-800">Low Stock Alerts</h2>
           </div>
           <div className="space-y-2">
             {lowStockProducts.length === 0 ? (
-              <div className="card py-10 text-center text-slate-600 text-sm">All stock levels healthy</div>
+              <div className="card py-10 text-center text-dark-500 text-sm">All stock levels healthy</div>
             ) : lowStockProducts.map((product) => {
               const st = stockStatus(product.stockQty);
               return (
                 <div key={product.id} className="card p-3 flex items-center gap-3">
                   <span className="text-xl flex-shrink-0">{CATEGORY_ICONS[product.category]}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-slate-300 text-xs font-medium truncate">{product.name}</p>
-                    <p className="text-slate-600 text-xs">{product.brand}</p>
+                    <p className="text-dark-700 text-xs font-medium truncate">{product.name}</p>
+                    <p className="text-dark-500 text-xs">{product.brand}</p>
                   </div>
                   <div className={`font-mono text-sm font-bold flex-shrink-0 ${st.color}`}>
                     {product.stockQty}

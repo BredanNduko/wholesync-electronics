@@ -44,8 +44,8 @@ export function getAvailableStock(product: { stockQty: number; reservedQty: numb
 export function stockStatus(qty: number): { label: string; color: string; bgColor: string } {
   if (qty === 0) return { label: 'Out of Stock', color: 'text-red-600', bgColor: 'bg-red-100 text-red-700' };
   if (qty <= 5) return { label: 'Critical Stock', color: 'text-red-600', bgColor: 'bg-red-100 text-red-700' };
-  if (qty <= 15) return { label: 'Low Stock', color: 'text-accent-orange', bgColor: 'bg-orange-100 text-orange-700' };
-  return { label: 'In Stock', color: 'text-accent-green', bgColor: 'bg-green-100 text-green-700' };
+  if (qty <= 15) return { label: 'Low Stock', color: 'text-orange-700', bgColor: 'bg-orange-100 text-orange-700' };
+  return { label: 'In Stock', color: 'text-green-700', bgColor: 'bg-green-100 text-green-700' };
 }
 
 export function truncate(str: string, len: number): string {

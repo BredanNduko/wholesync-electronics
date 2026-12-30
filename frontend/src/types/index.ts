@@ -100,6 +100,13 @@ export interface ProductFilters {
   order?: 'asc' | 'desc';
 }
 
+export interface CategoryStat {
+  category: Category;
+  _count: { id: number };
+  _sum: { stockQty: number | null };
+  _min: { priceUnit: number | null };
+}
+
 export interface PaginatedProducts {
   products: Product[];
   pagination: {
@@ -136,10 +143,10 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
 };
 
 export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
-  PENDING: 'badger-green',
-  CONFIRMED: 'badge-orange',
+  PENDING: 'badge-orange',
+  CONFIRMED: 'badge-blue',
   PROCESSING: 'badge-purple',
-  SHIPPED: 'badge-green',
+  SHIPPED: 'badge-blue',
   DELIVERED: 'badge-green',
   CANCELLED: 'badge-red',
 };

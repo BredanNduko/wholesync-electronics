@@ -1,33 +1,39 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Zap, Shield, Package, TrendingUp, ChevronRight, Cpu, Monitor, Smartphone, Tablet, Tv, Server } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
-
-const TICKER_ITEMS = [
-  { label: 'Dell Latitude 5540', qty: 85, price: 'KES 185,000' },
-  { label: 'iPhone 15 Pro', qty: 45, price: 'KES 185,000' },
-  { label: 'Samsung A54 5G', qty: 200, price: 'KES 42,000' },
-  { label: 'HP Z4 G5 Workstation', qty: 12, price: 'KES 780,000' },
-  { label: 'Samsung 55" 4K TV', qty: 28, price: 'KES 125,000' },
-  { label: 'iPad Air 5th Gen', qty: 30, price: 'KES 95,000' },
-  { label: 'Lenovo ThinkPad X1', qty: 20, price: 'KES 320,000' },
-  { label: 'Tecno Camon 20 Pro', qty: 150, price: 'KES 28,000' },
-];
+import { productsApi } from '../utils/api';
+import { formatKES } from '../utils/format';
+import type { Category } from '../types';
 
 const CATEGORIES = [
-  { icon: Cpu, label: 'Laptops', count: '12 models', color: 'from-blue-500/20 to-cyan-500/20' },
-  { icon: Monitor, label: 'Desktops', count: '8 models', color: 'from-primary-500/20 to-blue-500/20' },
-  { icon: Server, label: 'Workstations', count: '5 models', color: 'from-green-500/20 to-teal-500/20' },
-  { icon: Tv, label: 'Televisions', count: '10 models', color: 'from-orange-500/20 to-red-500/20' },
-  { icon: Smartphone, label: 'Phones', count: '20 models', color: 'from-amber-500/20 to-orange-500/20' },
-  { icon: Tablet, label: 'Tablets', count: '6 models', color: 'from-emerald-500/20 to-green-500/20' },
+  { icon: Cpu, label: 'Laptops', category: 'LAPTOP' as Category, color: 'from-blue-500/20 to-cyan-500/20' },
+  { icon: Monitor, label: 'Desktops', category: 'DESKTOP' as Category, color: 'from-primary-500/20 to-blue-500/20' },
+  { icon: Server, label: 'Workstations', category: 'WORKSTATION' as Category, color: 'from-green-500/20 to-teal-500/20' },
+  { icon: Tv, label: 'Televisions', category: 'TELEVISION' as Category, color: 'from-orange-500/20 to-red-500/20' },
+  { icon: Smartphone, label: 'Phones', category: 'PHONE' as Category, color: 'from-amber-500/20 to-orange-500/20' },
+  { icon: Tablet, label: 'Tablets', category: 'TABLET' as Category, color: 'from-emerald-500/20 to-green-500/20' },
 ];
 
 export function LandingPage() {
   const { user } = useAuthStore();
   const navigate = useNavigate();
-  const [tickerPos, setTickerPos] = useState(0);
+
+  // Everything on this page that is a number comes from the catalogue.
+  const { data: featured = [] } = useQuery({
+    queryKey: ['landing-featured'],
+    queryFn: () => productsApi.list({ featured: true, limit: 12 }).then((r) => r.data.products),
+  });
+  const { data: stats = [] } = useQuery({
+    queryKey: ['landing-stats'],
+    queryFn: () => productsApi.stats().then((r) => r.data),
+  });
+  const totalProducts = stats.reduce((sum, s) => sum + s._count.id, 0);
+  const totalUnits = stats.reduce((sum, s) => sum + (s._sum.stockQty ?? 0), 0);
+  const lowestPrice = Math.min(...stats.map((s) => Number(s._min.priceUnit ?? Infinity)));
+  const countFor = (category: Category) => stats.find((s) => s.category === category)?._count.id ?? 0;
 
   useEffect(() => {
     if (user) {
@@ -40,13 +46,13 @@ export function LandingPage() {
       {/* Stock Ticker */}
       <div className="bg-white border-b border-primary-200 py-2.5 overflow-hidden shadow-sm">
         <div className="flex animate-ticker whitespace-nowrap">
-          {[...TICKER_ITEMS, ...TICKER_ITEMS].map((item, i) => (
-            <span key={i} className="inline-flex items-center gap-3 px-8 text-sm">
-               <span className="text-primary-600 font-display font-semibold">{item.label}</span>
+          {featured.map((item) => (
+            <span key={item.id} className="inline-flex items-center gap-3 px-8 text-sm">
+               <span className="text-primary-600 font-display font-semibold">{item.name}</span>
               <span className="text-dark-300">•</span>
-              <span className="font-mono text-dark-600">QTY: {item.qty}</span>
+              <span className="font-mono text-dark-600">{item.stockQty} in stock</span>
               <span className="text-dark-300">•</span>
-              <span className="font-mono text-accent-orange font-bold">{item.price}</span>
+              <span className="font-mono text-orange-700 font-bold">{formatKES(Number(item.priceUnit))}</span>
               <span className="text-dark-200 mx-4">|</span>
             </span>
           ))}
@@ -84,7 +90,7 @@ export function LandingPage() {
         >
           <div className="inline-flex items-center gap-2 badge-purple mb-6 py-2 px-5 text-sm">
             <span className="w-2 h-2 bg-primary-500 rounded-full animate-pulse" />
-            <span>Kenya's Premier Wholesale Electronics Platform</span>
+            <span>Wholesale electronics in Kenya</span>
           </div>
 
           <h1 className="font-display font-bold text-5xl sm:text-6xl lg:text-7xl text-dark-900 leading-tight mb-6">
@@ -114,10 +120,10 @@ export function LandingPage() {
           className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-20"
         >
           {[
-            { value: '500+', label: 'Products', color: 'text-primary-600' },
-            { value: 'KES 28K', label: 'Starting Price', color: 'text-accent-orange' },
-            { value: '6', label: 'Categories', color: 'text-primary-500' },
-            { value: '24hr', label: 'Order Processing', color: 'text-accent-green' },
+            { value: totalProducts || '–', label: 'Products', color: 'text-primary-600' },
+            { value: Number.isFinite(lowestPrice) ? formatKES(lowestPrice) : '–', label: 'Lowest unit price', color: 'text-orange-700' },
+            { value: stats.length || '–', label: 'Categories', color: 'text-primary-600' },
+            { value: totalUnits || '–', label: 'Units in stock', color: 'text-green-700' },
           ].map((stat) => (
             <div key={stat.label} className="stat-card text-center animate-interactive">
               <div className={`font-display font-bold text-3xl ${stat.color}`}>{stat.value}</div>
@@ -134,20 +140,19 @@ export function LandingPage() {
           <p className="text-dark-500 font-medium">Wholesale pricing across 6 major electronics categories</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {CATEGORIES.map(({ icon: Icon, label, count, color }, idx) => (
+          {CATEGORIES.map(({ icon: Icon, label, category, color }) => (
             <motion.div
               key={label}
               whileHover={{ scale: 1.05, y: -4 }}
               whileTap={{ scale: 0.98 }}
-              className={`card-hover bg-gradient-to-br ${color} border-dark-200 flex flex-col items-center text-center gap-3 py-6 animate-float`}
-              style={{ animationDelay: `${idx * 0.1}s` }}
+              className={`card bg-gradient-to-br ${color} border-dark-200 flex flex-col items-center text-center gap-3 py-6`}
             >
               <div className="w-12 h-12 bg-white/80 rounded-xl flex items-center justify-center shadow-sm">
                 <Icon className="w-6 h-6 text-primary-500" />
               </div>
               <div>
                 <div className="font-display font-semibold text-dark-800 text-sm">{label}</div>
-                <div className="text-dark-500 text-xs font-medium">{count}</div>
+                <div className="text-dark-500 text-xs font-medium">{countFor(category)} {countFor(category) === 1 ? 'model' : 'models'}</div>
               </div>
             </motion.div>
           ))}
@@ -161,7 +166,7 @@ export function LandingPage() {
             {
               icon: Package,
               title: 'Live Stock Visibility',
-              desc: 'Real-time inventory counts. Know exactly what\'s available before you order.',
+              desc: 'Stock counts update with every order, so you know what\'s available before you buy.',
               color: 'bg-primary-500/10 text-primary-600 border-primary-200',
             },
             {
@@ -173,8 +178,8 @@ export function LandingPage() {
             {
               icon: Shield,
               title: 'Multiple Payment Options',
-              desc: 'Pay via M-Pesa, Bank Transfer, or Bitcoin. More options coming soon.',
-              color: 'bg-accent-green/10 text-accent-green border-green-200',
+              desc: 'Choose M-Pesa, bank transfer or Bitcoin at checkout. We send payment instructions for each order.',
+              color: 'bg-accent-green/10 text-green-700 border-green-200',
             },
           ].map(({ icon: Icon, title, desc, color }) => (
             <motion.div
@@ -203,7 +208,7 @@ export function LandingPage() {
             </div>
             <span className="font-display font-bold text-dark-800">WholesSync</span>
           </div>
-          <p className="text-dark-400 text-sm font-medium">© 2024 WholesSync. Nairobi, Kenya.</p>
+          <p className="text-dark-500 text-sm font-medium">© {new Date().getFullYear()} WholesSync. Nairobi, Kenya.</p>
         </div>
       </footer>
     </div>

@@ -38,7 +38,7 @@ function OrderRow({ order }: { order: Order }) {
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={clsx('badge-purple flex items-center gap-1', ORDER_STATUS_COLORS[order.status])}>
+            <span className={clsx('flex items-center gap-1', ORDER_STATUS_COLORS[order.status])}>
               {STATUS_ICONS[order.status]}
               {order.status}
             </span>
@@ -59,7 +59,7 @@ function OrderRow({ order }: { order: Order }) {
             <p className="price-tag text-sm">{formatKES(Number(order.total))}</p>
             <p className="text-dark-500 text-xs">{order.items.length} item{order.items.length !== 1 ? 's' : ''}</p>
           </div>
-          {expanded ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+          {expanded ? <ChevronUp className="w-4 h-4 text-dark-500" /> : <ChevronDown className="w-4 h-4 text-dark-500" />}
         </div>
       </button>
 
@@ -70,19 +70,19 @@ function OrderRow({ order }: { order: Order }) {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="overflow-hidden border-t border-navy-700"
+            className="overflow-hidden border-t border-dark-200"
           >
             <div className="p-4 space-y-3">
               {order.items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 bg-navy-800 rounded-lg p-3">
+                <div key={item.id} className="flex items-center gap-3 bg-dark-50 rounded-lg p-3">
                   <span className="text-2xl">{CATEGORY_ICONS[item.product.category]}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-slate-200 text-sm font-medium truncate">{item.product.name}</p>
-                    <p className="text-slate-500 text-xs">{item.product.brand} · SKU: {item.product.sku}</p>
+                    <p className="text-dark-800 text-sm font-medium truncate">{item.product.name}</p>
+                    <p className="text-dark-500 text-xs">{item.product.brand} · SKU: {item.product.sku}</p>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className="price-tag text-sm">{formatKES(Number(item.totalPrice))}</p>
-                    <p className="text-slate-500 text-xs">{item.quantity} × {formatKES(Number(item.unitPrice))}</p>
+                    <p className="text-dark-500 text-xs">{item.quantity} × {formatKES(Number(item.unitPrice))}</p>
                   </div>
                 </div>
               ))}
@@ -90,20 +90,14 @@ function OrderRow({ order }: { order: Order }) {
               <div className="grid grid-cols-2 gap-4 pt-2">
                 <div>
                   <p className="label">Buyer</p>
-                  <p className="text-slate-300 text-sm">{order.buyerName}</p>
-                  {order.buyerCompany && <p className="text-slate-500 text-xs">{order.buyerCompany}</p>}
-                  <p className="text-slate-500 text-xs">{order.buyerPhone}</p>
+                  <p className="text-dark-700 text-sm">{order.buyerName}</p>
+                  {order.buyerCompany && <p className="text-dark-500 text-xs">{order.buyerCompany}</p>}
+                  <p className="text-dark-500 text-xs">{order.buyerPhone}</p>
                 </div>
                 {order.notes && (
                   <div>
                     <p className="label">Notes</p>
-                    <p className="text-slate-400 text-sm">{order.notes}</p>
-                  </div>
-                )}
-                {order.adminNotes && (
-                  <div>
-                    <p className="label">Admin Notes</p>
-                    <p className="text-cyan-400 text-sm">{order.adminNotes}</p>
+                    <p className="text-dark-500 text-sm">{order.notes}</p>
                   </div>
                 )}
               </div>
@@ -111,15 +105,15 @@ function OrderRow({ order }: { order: Order }) {
               {/* Payment refs */}
               {(order.mpesaRef || order.bankRef || order.bitcoinTxHash) && (
                 <div className="bg-green-500/5 border border-green-500/20 rounded-lg p-3">
-                  <p className="label text-green-400 mb-1">Payment Reference</p>
-                  {order.mpesaRef && <p className="font-mono text-sm text-green-400">M-Pesa: {order.mpesaRef}</p>}
-                  {order.bankRef && <p className="font-mono text-sm text-green-400">Bank: {order.bankRef}</p>}
-                  {order.bitcoinTxHash && <p className="font-mono text-xs text-green-400 break-all">BTC TX: {order.bitcoinTxHash}</p>}
+                  <p className="label text-green-700 mb-1">Payment Reference</p>
+                  {order.mpesaRef && <p className="font-mono text-sm text-green-700">M-Pesa: {order.mpesaRef}</p>}
+                  {order.bankRef && <p className="font-mono text-sm text-green-700">Bank: {order.bankRef}</p>}
+                  {order.bitcoinTxHash && <p className="font-mono text-xs text-green-700 break-all">BTC TX: {order.bitcoinTxHash}</p>}
                 </div>
               )}
 
-              <div className="flex justify-between items-center pt-2 border-t border-navy-700">
-                <span className="text-slate-400 text-sm">Order Total</span>
+              <div className="flex justify-between items-center pt-2 border-t border-dark-200">
+                <span className="text-dark-500 text-sm">Order Total</span>
                 <span className="price-tag text-lg">{formatKES(Number(order.total))}</span>
               </div>
             </div>
@@ -140,7 +134,7 @@ export function BuyerOrders() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       <div className="mb-6">
         <h1 className="section-title">My Orders</h1>
-        <p className="text-slate-500 text-sm mt-1">{orders.length} order{orders.length !== 1 ? 's' : ''} placed</p>
+        <p className="text-dark-500 text-sm mt-1">{orders.length} order{orders.length !== 1 ? 's' : ''} placed</p>
       </div>
 
       {isLoading ? (
@@ -149,9 +143,9 @@ export function BuyerOrders() {
         </div>
       ) : orders.length === 0 ? (
         <div className="text-center py-20">
-          <Package className="w-12 h-12 text-slate-700 mx-auto mb-3" />
-          <p className="text-slate-500 font-display">No orders yet</p>
-          <p className="text-slate-600 text-sm mt-1">Your placed orders will appear here.</p>
+          <Package className="w-12 h-12 text-dark-400 mx-auto mb-3" />
+          <p className="text-dark-500 font-display">No orders yet</p>
+          <p className="text-dark-500 text-sm mt-1">Your placed orders will appear here.</p>
         </div>
       ) : (
         <div className="space-y-3">

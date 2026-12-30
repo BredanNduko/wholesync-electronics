@@ -40,8 +40,8 @@ export function BuyerStorefront() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Page header */}
       <div className="mb-6">
-        <h1 className="font-display font-bold text-2xl text-slate-100">Wholesale Catalogue</h1>
-        <p className="text-slate-500 text-sm mt-1">
+        <h1 className="font-display font-bold text-2xl text-dark-900">Wholesale Catalogue</h1>
+        <p className="text-dark-500 text-sm mt-1">
           {pagination ? `${pagination.total} products available` : 'Loading...'}
         </p>
       </div>
@@ -65,7 +65,7 @@ export function BuyerStorefront() {
             setSortBy(sb);
             setSortOrder(so as 'asc' | 'desc');
           }}
-          className="input w-full sm:w-48 bg-navy-800"
+          className="input w-full sm:w-48"
         >
           <option value="createdAt-desc">Newest First</option>
           <option value="priceUnit-asc">Price: Low to High</option>
@@ -91,8 +91,8 @@ export function BuyerStorefront() {
             className={clsx(
               'flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all flex-shrink-0',
               category === value
-                ? 'bg-cyan-500/10 border border-cyan-500/40 text-cyan-400'
-                : 'bg-navy-700 border border-navy-600 text-slate-400 hover:text-slate-200 hover:border-navy-500'
+                ? 'bg-primary-100 border border-primary-300 text-primary-700'
+                : 'bg-dark-100 border border-dark-200 text-dark-500 hover:text-dark-800 hover:border-dark-400'
             )}
           >
             <span>{icon}</span>
@@ -110,8 +110,8 @@ export function BuyerStorefront() {
         </div>
       ) : products.length === 0 ? (
         <div className="text-center py-20">
-          <p className="text-slate-500 text-lg">No products found</p>
-          <p className="text-slate-600 text-sm mt-1">Try adjusting your filters</p>
+          <p className="text-dark-500 text-lg">No products found</p>
+          <p className="text-dark-500 text-sm mt-1">Try adjusting your filters</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">

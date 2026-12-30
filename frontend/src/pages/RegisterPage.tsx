@@ -15,7 +15,7 @@ export function RegisterPage() {
     e.preventDefault();
     setError('');
     if (form.password !== form.confirmPassword) return setError('Passwords do not match');
-    if (form.password.length < 6) return setError('Password must be at least 6 characters');
+    if (form.password.length < 8) return setError('Password must be at least 8 characters');
     try {
       await register({ name: form.name, email: form.email, phone: form.phone, company: form.company, password: form.password });
       toast.success('Account created! Welcome to WholesSync.');
@@ -74,7 +74,7 @@ export function RegisterPage() {
               </div>
               <div>
                 <label className="label">Password *</label>
-                <input type="password" value={form.password} onChange={set('password')} placeholder="Min 6 characters" className="input" required />
+                <input type="password" value={form.password} onChange={set('password')} placeholder="8 or more characters" className="input" required />
               </div>
               <div>
                 <label className="label">Confirm Password *</label>

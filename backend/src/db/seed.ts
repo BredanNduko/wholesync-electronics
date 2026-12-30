@@ -1,29 +1,37 @@
-import { PrismaClient } from '@prisma/client';
+import crypto from 'crypto';
+import 'dotenv/config';
+import { PrismaClient, type Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('Seeding the database...');
 
-  // Create admin user
-  const adminPassword = await bcrypt.hash('admin123', 12);
-  const admin = await prisma.user.upsert({
-    where: { email: 'admin@wholesync.co.ke' },
-    update: {},
-    create: {
-      email: 'admin@wholesync.co.ke',
-      passwordHash: adminPassword,
-      name: 'Admin User',
-      phone: '+254700000000',
-      company: 'WholesSync Electronics',
-      role: 'ADMIN',
-    },
-  });
-  console.log('✅ Admin created:', admin.email);
+  // The admin's password is never written in the code. Set ADMIN_PASSWORD, or
+  // read the generated one from the output the first time this runs.
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@wholesync.co.ke').toLowerCase();
+  if (await prisma.user.findUnique({ where: { email: adminEmail } })) {
+    console.log(`Admin ${adminEmail} already exists, left as it is.`);
+  } else {
+    const chosen = process.env.ADMIN_PASSWORD;
+    if (chosen && chosen.length < 12) throw new Error('ADMIN_PASSWORD must be at least 12 characters');
+    const password = chosen || crypto.randomBytes(12).toString('base64url');
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        passwordHash: await bcrypt.hash(password, 12),
+        name: 'Admin User',
+        company: 'WholesSync Electronics',
+        role: 'ADMIN',
+      },
+    });
+    console.log(`Admin created: ${adminEmail}`);
+    if (!chosen) console.log(`Generated admin password (shown once, save it now): ${password}`);
+  }
 
   // Seed products
-  const products = [
+  const products: Prisma.ProductUncheckedCreateInput[] = [
     {
       name: 'Dell Latitude 5540',
       brand: 'Dell',
@@ -224,13 +232,12 @@ async function main() {
     });
   }
 
-  console.log(`✅ Seeded ${products.length} products`);
-  console.log('🎉 Database seeding complete!');
+  console.log(`Seeded ${products.length} products`);
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Seed failed:', e);
+    console.error('Seed failed:', e);
     process.exit(1);
   })
   .finally(async () => {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { User } from '../types';
-import { authApi } from '../utils/api';
+import { authApi, setSessionExpiredHandler } from '../utils/api';
 
 interface AuthState {
   user: User | null;
@@ -59,3 +59,5 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+setSessionExpiredHandler(() => useAuthStore.getState().logout());

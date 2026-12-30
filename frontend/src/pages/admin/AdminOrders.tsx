@@ -41,10 +41,11 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
       qc.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      qc.invalidateQueries({ queryKey: ['admin-products'] }); // cancelling returns stock
       toast.success('Order updated');
       onClose();
     },
-    onError: () => toast.error('Failed to update order'),
+    onError: (e: any) => toast.error(e?.response?.data?.error || 'Failed to update order'),
   });
 
   return (
@@ -61,7 +62,7 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
         <div className="flex items-center justify-between p-5 border-b-2 border-dark-200 bg-gradient-to-r from-blue-50 to-white rounded-t-2xl">
           <div>
             <h2 className="font-display font-bold text-dark-800">Order Details</h2>
-            <p className="font-mono text-accent-orange text-sm mt-1 font-bold">{order.orderNumber}</p>
+            <p className="font-mono text-orange-700 text-sm mt-1 font-bold">{order.orderNumber}</p>
           </div>
           <button onClick={onClose} className="btn-ghost p-2"><X className="w-5 h-5" /></button>
         </div>
@@ -70,33 +71,33 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
           {/* Buyer info */}
           <div className="card p-4 grid sm:grid-cols-2 gap-3">
             <div className="flex items-start gap-2">
-              <User className="w-4 h-4 text-slate-500 mt-0.5" />
+              <User className="w-4 h-4 text-dark-500 mt-0.5" />
               <div>
                 <p className="label">Buyer</p>
-                <p className="text-slate-200 text-sm">{order.buyerName}</p>
-                <p className="text-slate-500 text-xs">{order.buyerEmail}</p>
+                <p className="text-dark-800 text-sm">{order.buyerName}</p>
+                <p className="text-dark-500 text-xs">{order.buyerEmail}</p>
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Phone className="w-4 h-4 text-slate-500 mt-0.5" />
+              <Phone className="w-4 h-4 text-dark-500 mt-0.5" />
               <div>
                 <p className="label">Contact</p>
-                <p className="text-slate-200 text-sm">{order.buyerPhone}</p>
-                {order.buyerCompany && <p className="text-slate-500 text-xs flex items-center gap-1"><Building2 className="w-3 h-3" />{order.buyerCompany}</p>}
+                <p className="text-dark-800 text-sm">{order.buyerPhone}</p>
+                {order.buyerCompany && <p className="text-dark-500 text-xs flex items-center gap-1"><Building2 className="w-3 h-3" />{order.buyerCompany}</p>}
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Clock className="w-4 h-4 text-slate-500 mt-0.5" />
+              <Clock className="w-4 h-4 text-dark-500 mt-0.5" />
               <div>
                 <p className="label">Placed</p>
-                <p className="text-slate-200 text-sm">{formatDateTime(order.createdAt)}</p>
+                <p className="text-dark-800 text-sm">{formatDateTime(order.createdAt)}</p>
               </div>
             </div>
             <div className="flex items-start gap-2">
-              <Hash className="w-4 h-4 text-slate-500 mt-0.5" />
+              <Hash className="w-4 h-4 text-dark-500 mt-0.5" />
               <div>
                 <p className="label">Payment Method</p>
-                <p className="text-slate-200 text-sm">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</p>
+                <p className="text-dark-800 text-sm">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</p>
               </div>
             </div>
           </div>
@@ -106,20 +107,20 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
             <p className="label mb-2">Order Items</p>
             <div className="space-y-2">
               {order.items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3 bg-navy-700/50 rounded-lg p-3">
+                <div key={item.id} className="flex items-center gap-3 bg-dark-50 rounded-lg p-3">
                   <span className="text-2xl">{CATEGORY_ICONS[item.product.category]}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="text-slate-200 text-sm font-medium truncate">{item.product.name}</p>
-                    <p className="text-slate-500 text-xs">{item.product.brand} · {item.product.sku}</p>
+                    <p className="text-dark-800 text-sm font-medium truncate">{item.product.name}</p>
+                    <p className="text-dark-500 text-xs">{item.product.brand} · {item.product.sku}</p>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className="price-tag text-sm">{formatKES(Number(item.totalPrice))}</p>
-                    <p className="text-slate-500 text-xs">{item.quantity} × {formatKES(Number(item.unitPrice))}</p>
+                    <p className="text-dark-500 text-xs">{item.quantity} × {formatKES(Number(item.unitPrice))}</p>
                   </div>
                 </div>
               ))}
-              <div className="flex justify-between items-center pt-2 border-t border-navy-700">
-                <span className="font-display font-semibold text-slate-200">Total</span>
+              <div className="flex justify-between items-center pt-2 border-t border-dark-200">
+                <span className="font-display font-semibold text-dark-800">Total</span>
                 <span className="price-tag text-lg">{formatKES(Number(order.total))}</span>
               </div>
             </div>
@@ -127,28 +128,28 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
 
           {order.notes && (
             <div className="flex items-start gap-2">
-              <StickyNote className="w-4 h-4 text-slate-500 mt-0.5" />
+              <StickyNote className="w-4 h-4 text-dark-500 mt-0.5" />
               <div>
                 <p className="label">Buyer Notes</p>
-                <p className="text-slate-300 text-sm">{order.notes}</p>
+                <p className="text-dark-700 text-sm">{order.notes}</p>
               </div>
             </div>
           )}
 
           {/* Update form */}
-          <div className="border-t border-navy-700 pt-4 space-y-4">
-            <p className="font-display font-semibold text-slate-200">Update Order</p>
+          <div className="border-t border-dark-200 pt-4 space-y-4">
+            <p className="font-display font-semibold text-dark-800">Update Order</p>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label className="label">Order Status</label>
-                <select value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)} className="input bg-navy-700">
+                <select value={status} onChange={(e) => setStatus(e.target.value as OrderStatus)} className="input">
                   {ORDER_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
               <div>
                 <label className="label">Payment Status</label>
-                <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)} className="input bg-navy-700">
+                <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)} className="input">
                   {PAYMENT_STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </select>
               </div>
@@ -159,15 +160,15 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
               <p className="label">Payment References (fill when payment confirmed)</p>
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs text-green-400 mb-1 block">M-Pesa Transaction ID</label>
+                  <label className="text-xs text-green-700 mb-1 block">M-Pesa Transaction ID</label>
                   <input value={mpesaRef} onChange={(e) => setMpesaRef(e.target.value)} className="input font-mono text-xs" placeholder="e.g. QHX7YRTK2P" />
                 </div>
                 <div>
-                  <label className="text-xs text-blue-400 mb-1 block">Bank Transfer Ref</label>
+                  <label className="text-xs text-blue-700 mb-1 block">Bank Transfer Ref</label>
                   <input value={bankRef} onChange={(e) => setBankRef(e.target.value)} className="input font-mono text-xs" placeholder="e.g. FT23091234567" />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="text-xs text-orange-400 mb-1 block">Bitcoin TX Hash</label>
+                  <label className="text-xs text-orange-700 mb-1 block">Bitcoin TX Hash</label>
                   <input value={bitcoinTxHash} onChange={(e) => setBitcoinTxHash(e.target.value)} className="input font-mono text-xs" placeholder="e.g. 0x4a5f..." />
                 </div>
               </div>
@@ -192,7 +193,7 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
                 className="btn-primary flex-1 flex items-center justify-center gap-2"
               >
                 {mutation.isPending
-                  ? <div className="w-4 h-4 border-2 border-navy-900/30 border-t-navy-900 rounded-full animate-spin" />
+                  ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   : <><Save className="w-4 h-4" />Save Changes</>}
               </button>
             </div>
@@ -205,17 +206,17 @@ function OrderDetailModal({ order, onClose }: { order: Order; onClose: () => voi
 
 function OrderRow({ order, onSelect }: { order: Order; onSelect: () => void }) {
   return (
-    <tr className="hover:bg-navy-700/30 transition-colors cursor-pointer" onClick={onSelect}>
+    <tr className="hover:bg-dark-50 transition-colors cursor-pointer" onClick={onSelect}>
       <td className="px-4 py-3">
         <p className="font-mono text-primary-600 text-xs font-semibold">{order.orderNumber}</p>
-        <p className="text-slate-600 text-xs mt-0.5">{formatDateTime(order.createdAt)}</p>
+        <p className="text-dark-500 text-xs mt-0.5">{formatDateTime(order.createdAt)}</p>
       </td>
       <td className="px-4 py-3">
-        <p className="text-slate-300 text-sm">{order.buyerName}</p>
-        {order.buyerCompany && <p className="text-slate-500 text-xs">{order.buyerCompany}</p>}
+        <p className="text-dark-700 text-sm">{order.buyerName}</p>
+        {order.buyerCompany && <p className="text-dark-500 text-xs">{order.buyerCompany}</p>}
       </td>
       <td className="px-4 py-3 text-center hidden sm:table-cell">
-        <span className="text-slate-400 text-sm font-mono">{order.items.length}</span>
+        <span className="text-dark-500 text-sm font-mono">{order.items.length}</span>
       </td>
       <td className="px-4 py-3 text-right">
         <span className="price-tag text-sm">{formatKES(Number(order.total))}</span>
@@ -229,8 +230,8 @@ function OrderRow({ order, onSelect }: { order: Order; onSelect: () => void }) {
         <span className={clsx('badge', {
           'badge-green': order.paymentStatus === 'PAID',
           'badge-red': order.paymentStatus === 'FAILED',
-          'badge-amber': ['UNPAID','PENDING'].includes(order.paymentStatus),
-          'badge-cyan': order.paymentStatus === 'REFUNDED',
+          'badge-orange': ['UNPAID','PENDING'].includes(order.paymentStatus),
+          'badge-blue': order.paymentStatus === 'REFUNDED',
         })}>
           {order.paymentStatus}
         </span>
@@ -275,9 +276,9 @@ export function AdminOrders() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="section-title">Orders</h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-dark-500 text-sm mt-1">
             {pagination?.total ?? 0} total
-            {pendingCount > 0 && <span className="text-accent-orange ml-2">· {pendingCount} need attention</span>}
+            {pendingCount > 0 && <span className="text-orange-700 ml-2">· {pendingCount} need attention</span>}
           </p>
         </div>
       </div>
@@ -311,7 +312,7 @@ export function AdminOrders() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-navy-700 bg-navy-800/50">
+              <tr className="border-b border-dark-200 bg-dark-50">
                 <th className="text-left px-4 py-3 label">Order #</th>
                 <th className="text-left px-4 py-3 label">Buyer</th>
                 <th className="text-center px-4 py-3 label hidden sm:table-cell">Items</th>
@@ -321,15 +322,15 @@ export function AdminOrders() {
                 <th className="text-center px-4 py-3 label">View</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-navy-700">
+            <tbody className="divide-y divide-dark-200">
               {isLoading ? (
                 Array.from({ length: 6 }).map((_, i) => (
                   <tr key={i}>
-                    {[1,2,3,4,5,6,7].map(j => <td key={j} className="px-4 py-3"><div className="h-4 bg-navy-700 rounded animate-pulse" /></td>)}
+                    {[1,2,3,4,5,6,7].map(j => <td key={j} className="px-4 py-3"><div className="h-4 bg-dark-100 rounded animate-pulse" /></td>)}
                   </tr>
                 ))
               ) : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="text-center py-12 text-slate-600">No orders found</td></tr>
+                <tr><td colSpan={7} className="text-center py-12 text-dark-500">No orders found</td></tr>
               ) : (
                 filtered.map((order) => (
                   <OrderRow key={order.id} order={order} onSelect={() => setSelectedOrder(order)} />
@@ -341,8 +342,8 @@ export function AdminOrders() {
 
         {/* Pagination */}
         {pagination && pagination.total > 20 && (
-          <div className="flex items-center justify-between px-4 py-3 border-t border-navy-700">
-            <p className="text-slate-500 text-xs">
+          <div className="flex items-center justify-between px-4 py-3 border-t border-dark-200">
+            <p className="text-dark-500 text-xs">
               Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, pagination.total)} of {pagination.total}
             </p>
             <div className="flex gap-2">

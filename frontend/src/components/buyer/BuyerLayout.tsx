@@ -73,7 +73,7 @@ export function BuyerLayout() {
               onClick={toggleCart}
               className="relative flex items-center gap-2 bg-white hover:bg-dark-50 border-2 border-dark-200 hover:border-primary-300 text-dark-700 rounded-xl px-4 py-2 text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md"
             >
-              <ShoppingCart className="w-4 h-4 text-accent-orange" />
+              <ShoppingCart className="w-4 h-4 text-orange-700" />
               <span className="hidden sm:inline">Cart</span>
               {count > 0 && (
                 <motion.span

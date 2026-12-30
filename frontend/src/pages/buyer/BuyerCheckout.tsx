@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { ArrowLeft, CreditCard, Smartphone, Bitcoin, Building2, AlertCircle, CheckCircle2, Tag } from 'lucide-react';
 import { useCartStore } from '../../store/cartStore';
@@ -11,24 +12,21 @@ import { PAYMENT_METHOD_LABELS } from '../../types';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 
-const PAYMENT_OPTIONS: { method: PaymentMethod; icon: React.ReactNode; desc: string; available: boolean }[] = [
+const PAYMENT_OPTIONS: { method: PaymentMethod; icon: React.ReactNode; desc: string }[] = [
   {
     method: 'MPESA',
     icon: <Smartphone className="w-5 h-5" />,
-    desc: 'Pay via Safaricom M-Pesa. Instant confirmation.',
-    available: false, // placeholder
+    desc: 'Pay from your phone with Safaricom M-Pesa.',
   },
   {
     method: 'BANK_TRANSFER',
     icon: <Building2 className="w-5 h-5" />,
-    desc: 'Direct bank transfer. 1-2 business days.',
-    available: false,
+    desc: 'Usually takes one to two working days.',
   },
   {
     method: 'BITCOIN',
     icon: <Bitcoin className="w-5 h-5" />,
-    desc: 'Pay with Bitcoin. Auto-confirmed on-chain.',
-    available: false,
+    desc: 'Pay from any Bitcoin wallet.',
   },
 ];
 
@@ -36,6 +34,7 @@ export function BuyerCheckout() {
   const { cart, total, clearCart } = useCartStore();
   const { user } = useAuthStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('MPESA');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,7 +51,7 @@ export function BuyerCheckout() {
   if (items.length === 0) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
-        <p className="text-slate-400 text-lg">Your cart is empty.</p>
+        <p className="text-dark-500 text-lg">Your cart is empty.</p>
         <button onClick={() => navigate('/store')} className="btn-primary mt-4">
           Back to Store
         </button>
@@ -73,6 +72,8 @@ export function BuyerCheckout() {
         buyerCompany: form.company,
       });
       await clearCart();
+      // Stock has changed, so load fresh lists.
+      queryClient.invalidateQueries();
       toast.success(`Order ${order.data.orderNumber} placed successfully!`);
       navigate('/store/orders');
     } catch (err: any) {
@@ -96,7 +97,7 @@ export function BuyerCheckout() {
           <div className="lg:col-span-2 space-y-6">
             {/* Contact info */}
             <div className="card p-5">
-              <h2 className="font-display font-semibold text-slate-200 mb-4">Buyer Information</h2>
+              <h2 className="font-display font-semibold text-dark-800 mb-4">Buyer Information</h2>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="label">Full Name *</label>
@@ -123,10 +124,10 @@ export function BuyerCheckout() {
 
             {/* Payment method */}
             <div className="card p-5">
-              <h2 className="font-display font-semibold text-slate-200 mb-2">Payment Method</h2>
+              <h2 className="font-display font-semibold text-dark-800 mb-2">Payment Method</h2>
               <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 mb-4">
-                <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-                <p className="text-amber-400 text-xs">Payment integrations coming soon. Select your preferred method — our team will send payment instructions.</p>
+                <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0" />
+                <p className="text-amber-700 text-xs">You can’t pay online yet. Choose how you’d like to pay and we’ll contact you with instructions.</p>
               </div>
               <div className="space-y-3">
                 {PAYMENT_OPTIONS.map(({ method, icon, desc }) => (
@@ -144,18 +145,17 @@ export function BuyerCheckout() {
                   >
                     <div className={clsx(
                       'w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0',
-                      method === 'MPESA' ? 'bg-accent-green/10 text-accent-green' :
+                      method === 'MPESA' ? 'bg-accent-green/10 text-green-700' :
                       method === 'BANK_TRANSFER' ? 'bg-primary-100 text-primary-600' :
-                      'bg-accent-orange/10 text-accent-orange'
+                      'bg-accent-orange/10 text-orange-700'
                     )}>
                       {icon}
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="font-display font-medium text-slate-200 text-sm">{PAYMENT_METHOD_LABELS[method]}</span>
-                        <span className="badge bg-navy-700 text-slate-500 text-xs">Coming Soon</span>
+                        <span className="font-display font-medium text-dark-800 text-sm">{PAYMENT_METHOD_LABELS[method]}</span>
                       </div>
-                      <p className="text-slate-500 text-xs mt-0.5">{desc}</p>
+                      <p className="text-dark-500 text-xs mt-0.5">{desc}</p>
                     </div>
                       <div className={clsx(
                         'w-4 h-4 rounded-full border-2 flex-shrink-0',
@@ -170,7 +170,7 @@ export function BuyerCheckout() {
           {/* Right: Order summary */}
           <div className="space-y-4">
             <div className="card p-5 sticky top-24">
-              <h2 className="font-display font-semibold text-slate-200 mb-4">Order Summary</h2>
+              <h2 className="font-display font-semibold text-dark-800 mb-4">Order Summary</h2>
 
               <div className="space-y-3 max-h-64 overflow-y-auto">
                 {items.map((item) => {
@@ -180,9 +180,9 @@ export function BuyerCheckout() {
                   return (
                     <div key={item.id} className="flex items-start justify-between gap-2 text-sm">
                       <div className="flex-1 min-w-0">
-                        <p className="text-slate-300 text-xs font-medium truncate">{item.product.name}</p>
-                        <p className="text-slate-600 text-xs">Qty: {item.quantity} × {formatKES(unitPrice)}</p>
-                        {isBulk && <p className="text-green-400 text-xs flex items-center gap-1"><Tag className="w-2.5 h-2.5" />Bulk</p>}
+                        <p className="text-dark-700 text-xs font-medium truncate">{item.product.name}</p>
+                        <p className="text-dark-500 text-xs">Qty: {item.quantity} × {formatKES(unitPrice)}</p>
+                        {isBulk && <p className="text-green-700 text-xs flex items-center gap-1"><Tag className="w-2.5 h-2.5" />Bulk</p>}
                       </div>
                       <span className="price-tag text-xs whitespace-nowrap">{formatKES(lineTotal)}</span>
                     </div>
@@ -190,17 +190,17 @@ export function BuyerCheckout() {
                 })}
               </div>
 
-              <div className="border-t border-navy-600 mt-4 pt-4 space-y-2">
-                <div className="flex justify-between text-sm text-slate-400">
+              <div className="border-t border-dark-200 mt-4 pt-4 space-y-2">
+                <div className="flex justify-between text-sm text-dark-500">
                   <span>Subtotal</span>
                   <span className="font-mono">{formatKES(cartTotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-slate-400">Payment via</span>
+                  <span className="text-dark-500">Payment via</span>
                   <span className="text-primary-600 font-medium">{PAYMENT_METHOD_LABELS[paymentMethod]}</span>
                 </div>
-                <div className="flex justify-between items-center pt-2 border-t border-navy-600">
-                  <span className="font-display font-semibold text-slate-100">Total</span>
+                <div className="flex justify-between items-center pt-2 border-t border-dark-200">
+                  <span className="font-display font-semibold text-dark-900">Total</span>
                   <span className="price-tag text-xl">{formatKES(cartTotal)}</span>
                 </div>
               </div>
@@ -211,7 +211,7 @@ export function BuyerCheckout() {
                 className="btn-primary w-full flex items-center justify-center gap-2 py-3 mt-5"
               >
                 {loading ? (
-                  <div className="w-5 h-5 border-2 border-navy-900/30 border-t-navy-900 rounded-full animate-spin" />
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
@@ -220,7 +220,7 @@ export function BuyerCheckout() {
                 )}
               </button>
 
-              <p className="text-slate-600 text-xs text-center mt-3">
+              <p className="text-dark-500 text-xs text-center mt-3">
                 By placing this order you agree to our wholesale terms.
               </p>
             </div>

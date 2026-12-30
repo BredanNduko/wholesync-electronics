@@ -13,17 +13,21 @@ export function LoginPage() {
   const { login, isLoading } = useAuthStore();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (withEmail: string, withPassword: string) => {
     setError('');
     try {
-      await login(email, password);
+      await login(withEmail, withPassword);
       const user = useAuthStore.getState().user;
       toast.success(`Welcome back, ${user?.name?.split(' ')[0]}!`);
       navigate(user?.role === 'ADMIN' ? '/admin' : '/store');
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Login failed. Please try again.');
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    signIn(email, password);
   };
 
   return (
@@ -66,7 +70,7 @@ export function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@company.com"
-                  className="input pl-10"
+                  className="input"
                   required
                   autoFocus
                 />
@@ -85,6 +89,7 @@ export function LoginPage() {
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-dark-400 hover:text-dark-600 transition-colors"
                 >
@@ -110,23 +115,19 @@ export function LoginPage() {
             </Link>
           </div>
 
-          <div className="mt-5 pt-5 border-t-2 border-dark-100">
-            <p className="text-xs text-dark-400 text-center mb-3 font-medium uppercase tracking-wider">Demo credentials</p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => { setEmail('admin@wholesync.co.ke'); setPassword('admin123'); }}
-                className="text-sm bg-gradient-to-br from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-xl py-2.5 px-3 transition-all duration-300 shadow-md shadow-primary-500/20 hover:shadow-lg hover:shadow-primary-500/30 font-medium animate-interactive"
-              >
-                👤 Admin Login
-              </button>
-              <button
-                onClick={() => { setEmail('buyer@example.com'); setPassword('buyer123'); }}
-                className="text-sm bg-gradient-to-br from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-xl py-2.5 px-3 transition-all duration-300 shadow-md shadow-primary-500/20 hover:shadow-lg hover:shadow-primary-500/30 font-medium animate-interactive"
-              >
-                🛒 Buyer Login
-              </button>
+          {__DEMO__ && (
+            <div className="mt-5 pt-5 border-t-2 border-dark-100">
+              <p className="text-sm text-dark-500 text-center mb-3 font-medium">Look around the demo as</p>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" disabled={isLoading} onClick={() => signIn('buyer@demo.wholesync', 'demo')} className="btn-secondary px-3">
+                  A buyer
+                </button>
+                <button type="button" disabled={isLoading} onClick={() => signIn('admin@demo.wholesync', 'demo')} className="btn-secondary px-3">
+                  The admin
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </motion.div>
     </div>

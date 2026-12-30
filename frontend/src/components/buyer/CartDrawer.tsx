@@ -15,6 +15,10 @@ export function CartDrawer() {
     navigate('/store/checkout');
   };
 
+  // Adding past the stock is refused by the API, so say why.
+  const changeQty = (productId: string, quantity: number) =>
+    updateItem(productId, quantity).catch((err) => toast.error(err?.response?.data?.error || 'Could not change the quantity'));
+
   const items = cart?.items ?? [];
   const cartTotal = total();
 
@@ -52,7 +56,7 @@ export function CartDrawer() {
                   )}
                 </div>
               </div>
-              <button onClick={closeCart} className="btn-ghost p-2">
+              <button onClick={closeCart} aria-label="Close" className="btn-ghost p-2">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -93,12 +97,13 @@ export function CartDrawer() {
                           <p className="text-dark-500 text-xs mt-0.5">{item.product.brand} • {item.product.sku}</p>
                           {isBulk && (
                             <div className="flex items-center gap-1 mt-1">
-                              <Tag className="w-3 h-3 text-accent-green" />
-                              <span className="text-accent-green text-xs font-semibold">Bulk price applied</span>
+                              <Tag className="w-3 h-3 text-green-700" />
+                              <span className="text-green-700 text-xs font-semibold">Bulk price applied</span>
                             </div>
                           )}
                         </div>
                         <button
+                          aria-label="Remove from order"
                           onClick={() => { removeItem(item.productId); toast.success('Item removed'); }}
                           className="text-dark-400 hover:text-red-500 transition-colors p-1.5 hover:bg-red-50 rounded-lg"
                         >
@@ -110,14 +115,16 @@ export function CartDrawer() {
                         {/* Quantity controls */}
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => updateItem(item.productId, item.quantity - 1)}
+                            aria-label="One less"
+                            onClick={() => changeQty(item.productId, item.quantity - 1)}
                             className="w-8 h-8 bg-dark-100 hover:bg-dark-200 rounded-lg flex items-center justify-center text-dark-600 hover:text-dark-800 transition-all duration-200 border border-dark-200"
                           >
                             <Minus className="w-3.5 h-3.5" />
                           </button>
                           <span className="font-mono text-sm text-dark-800 w-8 text-center font-bold">{item.quantity}</span>
                           <button
-                            onClick={() => updateItem(item.productId, item.quantity + 1)}
+                            aria-label="One more"
+                            onClick={() => changeQty(item.productId, item.quantity + 1)}
                             className="w-8 h-8 bg-dark-100 hover:bg-dark-200 rounded-lg flex items-center justify-center text-dark-600 hover:text-dark-800 transition-all duration-200 border border-dark-200"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -126,7 +133,7 @@ export function CartDrawer() {
 
                         <div className="text-right">
                           <p className="price-tag text-base">{formatKES(lineTotal)}</p>
-                          <p className="text-dark-400 text-xs font-medium">{formatKES(unitPrice)} × {item.quantity}</p>
+                          <p className="text-dark-500 text-xs font-medium">{formatKES(unitPrice)} × {item.quantity}</p>
                         </div>
                       </div>
                     </motion.div>
@@ -145,7 +152,7 @@ export function CartDrawer() {
                     const bulkSaving = isBulk ? (item.product.priceUnit - item.product.priceBulk) * item.quantity : 0;
                     if (!isBulk) return null;
                     return (
-                      <div key={item.id} className="flex justify-between text-xs text-accent-green font-semibold">
+                      <div key={item.id} className="flex justify-between text-xs text-green-700 font-semibold">
                         <span>{item.product.brand} bulk saving</span>
                         <span>-{formatKES(bulkSaving)}</span>
                       </div>
